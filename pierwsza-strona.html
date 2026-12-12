@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sebastian – automatyzacja pracy z agentami AI</title>
+<meta name="description" content="Sebastian – uczę się automatyzacji pracy z agentami AI. Moja pierwsza strona zrobiona z Claude Code.">
+<style>
+  :root {
+    --bg: #0b0d17;
+    --bg-2: #12152a;
+    --text: #eef0ff;
+    --muted: #a7acc9;
+    --accent-1: #7c5cff;
+    --accent-2: #22d3ee;
+    --accent-3: #f472b6;
+    --card: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 255, 255, 0.12);
+    --ease: cubic-bezier(.22, .9, .3, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #1d1f4a 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, #2a1240 0%, transparent 60%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%);
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Tło: ruchome plamy światła ---------- */
+  .blobs {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: .45;
+    will-change: transform;
+  }
+  .blob.b1 {
+    width: 46vmax; height: 46vmax;
+    left: -12vmax; top: -10vmax;
+    background: radial-gradient(circle, var(--accent-1), transparent 65%);
+    animation: drift1 22s ease-in-out infinite alternate;
+  }
+  .blob.b2 {
+    width: 40vmax; height: 40vmax;
+    right: -14vmax; top: 20vh;
+    background: radial-gradient(circle, var(--accent-2), transparent 65%);
+    opacity: .3;
+    animation: drift2 26s ease-in-out infinite alternate;
+  }
+  .blob.b3 {
+    width: 36vmax; height: 36vmax;
+    left: 20vw; bottom: -18vmax;
+    background: radial-gradient(circle, var(--accent-3), transparent 65%);
+    opacity: .28;
+    animation: drift3 30s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate(14vw, 10vh) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-12vw, -8vh) scale(.9); } }
+  @keyframes drift3 { to { transform: translate(-10vw, -12vh) scale(1.1); } }
+
+  /* Delikatna siatka */
+  .grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+            mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+  }
+
+  /* ---------- Układ ---------- */
+  main {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    align-items: center;
+    gap: clamp(24px, 5vw, 72px);
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(40px, 8vh, 96px) clamp(20px, 5vw, 48px);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+    font-size: .85rem;
+    color: var(--muted);
+    letter-spacing: .02em;
+  }
+  .badge .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, .7);
+    animation: pulse 2.2s ease-out infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, .6); }
+    70%  { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+
+  h1 {
+    margin: 22px 0 10px;
+    font-size: clamp(3rem, 11vw, 6.5rem);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    background: linear-gradient(100deg, #ffffff 0%, #c9c2ff 35%, var(--accent-2) 60%, var(--accent-3) 85%, #ffffff 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+            background-clip: text;
+    color: transparent;
+    animation: shine 9s linear infinite;
+  }
+  @keyframes shine { to { background-position: -250% 0; } }
+
+  .subtitle {
+    margin: 0 0 22px;
+    font-size: clamp(1.15rem, 2.6vw, 1.6rem);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text);
+  }
+  .subtitle span {
+    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+    -webkit-background-clip: text;
+            background-clip: text;
+    color: transparent;
+  }
+
+  .lead {
+    margin: 0 0 32px;
+    max-width: 34em;
+    font-size: clamp(1rem, 1.8vw, 1.1rem);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .lead strong { color: var(--text); font-weight: 600; }
+
+  /* ---------- Przycisk Instagram ---------- */
+  .ig {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 14px 24px 14px 16px;
+    border-radius: 16px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.02rem;
+    background: linear-gradient(120deg, #833ab4, #fd1d1d 55%, #fcb045);
+    background-size: 180% 100%;
+    background-position: 0% 0;
+    box-shadow: 0 10px 30px -10px rgba(253, 29, 29, .55);
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease), background-position .6s var(--ease);
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .ig::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -60%;
+    width: 40%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+    transform: skewX(-20deg);
+    transition: left .7s var(--ease);
+  }
+  .ig:hover, .ig:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -12px rgba(253, 29, 29, .7);
+    background-position: 100% 0;
+  }
+  .ig:hover::after, .ig:focus-visible::after { left: 130%; }
+  .ig:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 4px; }
+  .ig .icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .18);
+  }
+  .ig .arrow { transition: transform .35s var(--ease); }
+  .ig:hover .arrow, .ig:focus-visible .arrow { transform: translateX(4px); }
+
+  /* ---------- Grafika: sieć agentów ---------- */
+  .visual {
+    position: relative;
+    aspect-ratio: 1;
+    width: 100%;
+    max-width: 460px;
+    justify-self: center;
+  }
+  .visual .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,.14);
+    animation: spin 60s linear infinite;
+  }
+  .visual .ring.r2 { inset: 14%; border-style: solid; border-color: rgba(124, 92, 255, .25); animation-duration: 40s; animation-direction: reverse; }
+  .visual .ring.r3 { inset: 30%; border-color: rgba(34, 211, 238, .22); animation-duration: 28s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .visual svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .link-line {
+    stroke: url(#lineGrad);
+    stroke-width: 1.6;
+    fill: none;
+    stroke-dasharray: 6 8;
+    animation: flow 3s linear infinite;
+  }
+  @keyframes flow { to { stroke-dashoffset: -56; } }
+
+  .node { transform-box: fill-box; transform-origin: center; animation: float 6s ease-in-out infinite; }
+  .node.n2 { animation-delay: -1.5s; }
+  .node.n3 { animation-delay: -3s; }
+  .node.n4 { animation-delay: -4.5s; }
+  .node.n5 { animation-delay: -2.2s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  .core {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.06); }
+  }
+
+  /* ---------- Stopka ---------- */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 20px;
+    font-size: .85rem;
+    color: rgba(167, 172, 201, .7);
+  }
+
+  /* ---------- Animacje wejścia ---------- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    filter: blur(6px);
+    animation: reveal 1s var(--ease) forwards;
+  }
+  .d1 { animation-delay: .1s; }
+  .d2 { animation-delay: .25s; }
+  .d3 { animation-delay: .4s; }
+  .d4 { animation-delay: .55s; }
+  .d5 { animation-delay: .7s; }
+  .d6 { animation-delay: .5s; animation-duration: 1.4s; }
+  @keyframes reveal {
+    to { opacity: 1; transform: none; filter: none; }
+  }
+
+  /* ---------- Telefon ---------- */
+  @media (max-width: 820px) {
+    main {
+      grid-template-columns: 1fr;
+      text-align: center;
+      padding-top: 40px;
+    }
+    .visual { order: -1; max-width: 260px; }
+    .lead { margin-left: auto; margin-right: auto; }
+  }
+  @media (max-width: 400px) {
+    .ig { padding: 12px 18px 12px 12px; font-size: .95rem; gap: 10px; }
+    .badge { font-size: .78rem; }
+  }
+
+  /* Szacunek dla ustawień „ogranicz ruch” */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+    .reveal { animation-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="blobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+  <div class="grid" aria-hidden="true"></div>
+
+  <main>
+    <section class="intro">
+      <div class="badge reveal d1"><span class="dot"></span>Kurs AI Master Mentoring</div>
+
+      <h1 class="reveal d2">Sebastian</h1>
+
+      <p class="subtitle reveal d3">Uczę się <span>automatyzacji pracy z agentami AI</span></p>
+
+      <p class="lead reveal d4">
+        To moja <strong>pierwsza strona internetowa</strong>, zbudowana razem z <strong>Claude Code</strong>
+        w ramach kursu <strong>AI Master Mentoring</strong>. Uczę się, jak agenci AI mogą przejmować
+        powtarzalne zadania i przyspieszać codzienną pracę – a ta strona jest moim pierwszym krokiem.
+      </p>
+
+      <div class="reveal d5">
+        <a class="ig" href="https://www.instagram.com/vibecoder.seba/" target="_blank" rel="noopener noreferrer">
+          <span class="icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="5"/>
+              <circle cx="12" cy="12" r="4"/>
+              <circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/>
+            </svg>
+          </span>
+          <span>Instagram: @vibecoder.seba</span>
+          <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <div class="visual reveal d6" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7c5cff"/>
+            <stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient>
+          <radialGradient id="coreGrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0" stop-color="#b9a8ff"/>
+            <stop offset=".6" stop-color="#7c5cff"/>
+            <stop offset="1" stop-color="#3b2a99"/>
+          </radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="6" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- połączenia -->
+        <path class="link-line" d="M200 200 L80 110"/>
+        <path class="link-line" d="M200 200 L320 95"/>
+        <path class="link-line" d="M200 200 L335 270"/>
+        <path class="link-line" d="M200 200 L95 300"/>
+        <path class="link-line" d="M200 200 L210 345"/>
+
+        <!-- rdzeń -->
+        <g class="core" filter="url(#glow)">
+          <circle cx="200" cy="200" r="46" fill="url(#coreGrad)"/>
+          <path d="M184 186 l-12 14 12 14 M216 186 l12 14 -12 14 M206 180 l-12 40" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </g>
+
+        <!-- agenci -->
+        <g class="node">
+          <circle cx="80" cy="110" r="22" fill="#141836" stroke="#7c5cff" stroke-width="2"/>
+          <path d="M71 110 h18 M80 101 v18" stroke="#c9c2ff" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g class="node n2">
+          <circle cx="320" cy="95" r="18" fill="#141836" stroke="#22d3ee" stroke-width="2"/>
+          <circle cx="320" cy="95" r="6" fill="#22d3ee"/>
+        </g>
+        <g class="node n3">
+          <circle cx="335" cy="270" r="24" fill="#141836" stroke="#f472b6" stroke-width="2"/>
+          <path d="M325 270 l7 7 13 -14" stroke="#f9a8d4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </g>
+        <g class="node n4">
+          <circle cx="95" cy="300" r="20" fill="#141836" stroke="#22d3ee" stroke-width="2"/>
+          <rect x="86" y="292" width="18" height="16" rx="3" fill="none" stroke="#67e8f9" stroke-width="2.5"/>
+        </g>
+        <g class="node n5">
+          <circle cx="210" cy="345" r="15" fill="#141836" stroke="#7c5cff" stroke-width="2"/>
+          <circle cx="210" cy="345" r="5" fill="#b9a8ff"/>
+        </g>
+      </svg>
+    </div>
+  </main>
+
+  <footer>© 2026 Sebastian · strona zrobiona z Claude Code</footer>
+
+</body>
+</html>
